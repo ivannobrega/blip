@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/*
+  Design tokens extraídos do Blip Go Personal (PRINTS REF) via amostragem
+  de pixel. Base do novo DS do painel ARBI — Qualificação e Transbordo.
+*/
+@theme {
+  --font-sans: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  --color-primary: #1e6bf1;
+  --color-primary-hover: #1868f1;
+  --color-primary-tint: #edf4fe;
+  --color-badge: #b2dffd;
+  --color-badge-text: #0f52ba;
+  --color-danger: #8a0000;
+
+  --color-surface: #ffffff;
+  --color-background: #f5f6f8;
+  --color-border: #ececec;
+  --color-overlay: #474747;
+
+  --color-text: #171717;
+  --color-text-muted: #767676;
+
+  --radius-card: 14px;
+  --radius-pill: 999px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-background);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.shadow-card {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.05);
+}
