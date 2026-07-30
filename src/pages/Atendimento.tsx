@@ -7,7 +7,7 @@ import { Badge } from '../components/Badge'
 import { Drawer } from '../components/Drawer'
 import * as d from '../data/atendimento'
 
-const statusVariant = (status: string) => (status === 'Em atendimento' ? 'primary' : 'neutral') as const
+const statusVariant = (status: string): 'primary' | 'neutral' => (status === 'Em atendimento' ? 'primary' : 'neutral')
 
 const desfechoVariant = (desfecho: string) =>
   desfecho === 'Convertido' ? 'primary' : desfecho === 'Bloqueado' ? 'danger' : ('neutral' as const)
