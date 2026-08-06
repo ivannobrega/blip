@@ -3,6 +3,9 @@ import {
   Bar,
   LineChart,
   Line,
+  RadialBarChart,
+  RadialBar,
+  PolarAngleAxis,
   Cell,
   ResponsiveContainer,
   XAxis,
@@ -92,6 +95,29 @@ const CONVENIOS_POR_PARTICIPACAO = [...d.convenios]
   .sort((a, b) => b.entrantes - a.entrantes)
   .map((c) => ({ ...c, pct: (c.entrantes / TOTAL_ENTRANTES) * 100 }))
 
+// Degradê entre os mesmos dois extremos da paleta oficial "Blip Blue" usada
+// no funil (Night Blip → Blip Light) — escuro no maior convênio, clareando
+// conforme a participação cai.
+function corParticipacao(indice: number, total: number) {
+  const escura = { r: 0x07, g: 0x2f, b: 0x73 }
+  const clara = { r: 0xc5, g: 0xd9, b: 0xfb }
+  const t = total <= 1 ? 0 : indice / (total - 1)
+  const r = Math.round(escura.r + (clara.r - escura.r) * t)
+  const g = Math.round(escura.g + (clara.g - escura.g) * t)
+  const b = Math.round(escura.b + (clara.b - escura.b) * t)
+  return `rgb(${r}, ${g}, ${b})`
+}
+
+// Mesmos 3 percentuais já mostrados como helper text nos cards do funil
+// (Informou CPF/Selecionou convênio/Transbordo, todos "% dos entrantes"),
+// só que como anéis concêntricos — reusa as cores do próprio funil pra
+// deixar claro que é o mesmo dado, só que num recorte diferente.
+const TAXAS_FUNIL = [
+  { nome: 'Informou CPF', pct: (d.kpis[1].value / TOTAL_ENTRANTES) * 100, fill: CORES_FUNIL[1] },
+  { nome: 'Selecionou convênio', pct: (d.kpis[2].value / TOTAL_ENTRANTES) * 100, fill: CORES_FUNIL[2] },
+  { nome: 'Transbordo ao consultor', pct: (d.kpis[3].value / TOTAL_ENTRANTES) * 100, fill: CORES_FUNIL[3] },
+]
+
 // content em vez de dataKey/formatter: o LabelList não renderizava o texto
 // quando o dataKey do rótulo era diferente do dataKey da barra (bug
 // observado nesta versão do Recharts) — lendo direto do array pelo índice
@@ -147,28 +173,31 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
         })}
       </div>
 
-      <SectionCard
-        title="Participação por convênio"
-        description="Como os entrantes do funil acima se distribuem entre convênios e produtos, do maior para o menor."
-      >
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={CONVENIOS_POR_PARTICIPACAO} layout="vertical" margin={{ top: 4, right: 56, bottom: 4, left: 4 }}>
-            <XAxis type="number" hide />
-            <YAxis type="category" dataKey="nome" width={140} {...AXIS_STYLE} />
-            <Tooltip formatter={(_v, _n, item: any) => [`${item.payload.entrantes.toLocaleString('pt-BR')} entrantes`, item.payload.nome]} />
-            <Bar dataKey="entrantes" fill="#1E6BF1" radius={[0, 4, 4, 0]} barSize={14}>
-              <LabelList content={rotuloParticipacao} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </SectionCard>
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <SectionCard
+          title="Participação por convênio"
+          description="Como os entrantes do funil acima se distribuem entre convênios e produtos, do maior para o menor."
+        >
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={CONVENIOS_POR_PARTICIPACAO} layout="vertical" margin={{ top: 4, right: 56, bottom: 4, left: 4 }}>
+              <XAxis type="number" hide />
+              <YAxis type="category" dataKey="nome" width={110} {...AXIS_STYLE} />
+              <Tooltip formatter={(_v, _n, item: any) => [`${item.payload.entrantes.toLocaleString('pt-BR')} entrantes`, item.payload.nome]} />
+              <Bar dataKey="entrantes" radius={[0, 4, 4, 0]} barSize={14}>
+                {CONVENIOS_POR_PARTICIPACAO.map((c, i) => (
+                  <Cell key={c.nome} fill={corParticipacao(i, CONVENIOS_POR_PARTICIPACAO.length)} />
+                ))}
+                <LabelList content={rotuloParticipacao} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </SectionCard>
+
         <SectionCard title="Composição dos desfechos" description="Participação sobre os entrantes filtrados.">
-          <ResponsiveContainer width="100%" height={240}>
+          <ResponsiveContainer width="100%" height={280}>
             <BarChart data={d.desfechos} layout="vertical" margin={{ top: 4, right: 48, bottom: 4, left: 4 }}>
               <XAxis type="number" hide />
-              <YAxis type="category" dataKey="name" width={140} {...AXIS_STYLE} />
+              <YAxis type="category" dataKey="name" width={110} {...AXIS_STYLE} />
               <Tooltip formatter={(v, _n, item) => [`${Number(v).toLocaleString('pt-BR')} (${item.payload.pct})`, 'Contatos']} />
               <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={22}>
                 {d.desfechos.map((entry, i) => (
@@ -186,7 +215,9 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
           </ResponsiveContainer>
           <ChartInsight label="Insight" texto={gerarInsightDesfechos()} />
         </SectionCard>
+      </div>
 
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Evolução diária" description="Entrantes, CPF, convênio e transbordo por data do Start.">
           <ResponsiveContainer width="100%" height={240}>
             <LineChart data={d.evolucaoDiaria} margin={{ top: 8, right: 96, bottom: 0, left: 0 }}>
@@ -209,6 +240,28 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
             </LineChart>
           </ResponsiveContainer>
           <ChartInsight label="Insight" texto={gerarInsightEvolucao()} />
+        </SectionCard>
+
+        <SectionCard title="Conversão por etapa" description="Percentual de entrantes que chegou em cada etapa do funil, sobre o total de entrantes.">
+          <ResponsiveContainer width="100%" height={200}>
+            <RadialBarChart innerRadius="35%" outerRadius="100%" data={TAXAS_FUNIL} startAngle={90} endAngle={-270}>
+              <PolarAngleAxis type="number" domain={[0, 100]} tick={false} axisLine={false} />
+              <RadialBar dataKey="pct" background={{ fill: 'var(--color-background)' }} cornerRadius={8}>
+                {TAXAS_FUNIL.map((t) => (
+                  <Cell key={t.nome} fill={t.fill} />
+                ))}
+              </RadialBar>
+            </RadialBarChart>
+          </ResponsiveContainer>
+          <div className="mt-1 flex flex-col gap-1.5">
+            {TAXAS_FUNIL.map((t) => (
+              <span key={t.nome} className="inline-flex items-center gap-1.5 text-xs text-text-muted">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: t.fill }} />
+                {t.nome}
+                <strong className="ml-auto font-semibold text-text">{t.pct.toFixed(1).replace('.', ',')}%</strong>
+              </span>
+            ))}
+          </div>
         </SectionCard>
       </div>
 
