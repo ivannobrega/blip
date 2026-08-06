@@ -84,6 +84,29 @@ const ALTURA_PREENCHIMENTO_MIN = 12
 // primeiro card do funil, que é a régua de altura pedida pelo cliente.
 const ALTURA_GRAFICO_STATCARD = ALTURA_PREENCHIMENTO_MAX + 12
 
+const TOTAL_ENTRANTES = d.kpis.find((k) => k.label === 'Entrantes')!.value
+
+// Mesma base de entrantes do funil (soma bate com o KPI "Entrantes"), só que
+// quebrada por convênio/produto — pra mostrar como esse total se distribui.
+const CONVENIOS_POR_PARTICIPACAO = [...d.convenios]
+  .sort((a, b) => b.entrantes - a.entrantes)
+  .map((c) => ({ ...c, pct: (c.entrantes / TOTAL_ENTRANTES) * 100 }))
+
+// content em vez de dataKey/formatter: o LabelList não renderizava o texto
+// quando o dataKey do rótulo era diferente do dataKey da barra (bug
+// observado nesta versão do Recharts) — lendo direto do array pelo índice
+// contorna isso.
+function rotuloParticipacao(props: any) {
+  const { x, y, width, height, index } = props as { x?: number; y?: number; width?: number; height?: number; index?: number }
+  const item = index !== undefined ? CONVENIOS_POR_PARTICIPACAO[index] : undefined
+  if (!item || x === undefined || y === undefined || width === undefined || height === undefined) return null
+  return (
+    <text x={x + width + 8} y={y + height / 2} dy={4} fontSize={12} fill="var(--color-text)">
+      {item.pct.toFixed(1).replace('.', ',')}%
+    </text>
+  )
+}
+
 export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'full' }) {
   return (
     <div className="flex flex-col gap-6">
@@ -123,6 +146,22 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
           )
         })}
       </div>
+
+      <SectionCard
+        title="Participação por convênio"
+        description="Como os entrantes do funil acima se distribuem entre convênios e produtos, do maior para o menor."
+      >
+        <ResponsiveContainer width="100%" height={280}>
+          <BarChart data={CONVENIOS_POR_PARTICIPACAO} layout="vertical" margin={{ top: 4, right: 56, bottom: 4, left: 4 }}>
+            <XAxis type="number" hide />
+            <YAxis type="category" dataKey="nome" width={140} {...AXIS_STYLE} />
+            <Tooltip formatter={(_v, _n, item: any) => [`${item.payload.entrantes.toLocaleString('pt-BR')} entrantes`, item.payload.nome]} />
+            <Bar dataKey="entrantes" fill="#1E6BF1" radius={[0, 4, 4, 0]} barSize={14}>
+              <LabelList content={rotuloParticipacao} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </SectionCard>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Composição dos desfechos" description="Participação sobre os entrantes filtrados.">
@@ -273,18 +312,6 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
               </ResponsiveContainer>
             </SectionCard>
           </div>
-
-          <SectionCard title="Convênios" description="Entrantes, inelegíveis e transbordo por convênio.">
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={d.convenios} layout="vertical" margin={{ left: 24 }}>
-                <CartesianGrid horizontal={false} stroke="#f0f0f0" />
-                <XAxis type="number" {...AXIS_STYLE} />
-                <YAxis type="category" dataKey="nome" width={130} {...AXIS_STYLE} />
-                <Tooltip />
-                <Bar dataKey="entrantes" fill="#1e6bf1" radius={[0, 4, 4, 0]} barSize={16} />
-              </BarChart>
-            </ResponsiveContainer>
-          </SectionCard>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <SectionCard title="Convênio simples x triagem" description="Tipo derivado da lista fechada de convênios de triagem.">
