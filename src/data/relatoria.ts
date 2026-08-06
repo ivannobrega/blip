@@ -8,7 +8,7 @@ export const kpis = [
   { label: 'Informou CPF', helper: '80,7% dos entrantes', value: 2630 },
   { label: 'Selecionou convênio', helper: '61,3% dos entrantes', value: 2000 },
   { label: 'Transbordo ao consultor', helper: '29,3% dos entrantes', value: 956 },
-  { label: 'Bloqueios', helper: '10,8% dos entrantes', value: 353 },
+  { label: 'Inelegíveis', helper: '10,8% dos entrantes', value: 353 },
   { label: 'Abandonos', helper: '59,8% dos entrantes', value: 1951 },
 ]
 
@@ -24,18 +24,22 @@ export const desfechos = [
   { name: 'Abandono pós-convênio', value: 706, pct: '21,7%' },
   { name: 'Abandono pós-CPF', value: 631, pct: '19,4%' },
   { name: 'Abandono inicial', value: 614, pct: '18,8%' },
-  { name: 'Bloqueado', value: 353, pct: '10,8%' },
+  { name: 'Inelegível', value: 353, pct: '10,8%' },
 ]
 
+// Curvas independentes (não proporcionais entre si) respeitando o funil
+// (entrantes ≥ cpf ≥ convênio ≥ transbordo em cada dia). Transbordo cai no
+// fim do período (fila represando apesar do volume crescer) — exemplo real
+// de tendência negativa, não um efeito decorativo.
 export const evolucaoDiaria = [
-  { dia: '07-01', entrantes: 96, cpf: 70, convenio: 55, transbordo: 30 },
-  { dia: '07-05', entrantes: 60, cpf: 45, convenio: 38, transbordo: 20 },
-  { dia: '07-09', entrantes: 55, cpf: 40, convenio: 32, transbordo: 18 },
-  { dia: '07-13', entrantes: 105, cpf: 82, convenio: 66, transbordo: 34 },
-  { dia: '07-17', entrantes: 110, cpf: 88, convenio: 70, transbordo: 38 },
-  { dia: '07-21', entrantes: 210, cpf: 150, convenio: 118, transbordo: 55 },
-  { dia: '07-25', entrantes: 170, cpf: 130, convenio: 100, transbordo: 48 },
-  { dia: '07-28', entrantes: 256, cpf: 190, convenio: 150, transbordo: 62 },
+  { dia: '07-01', entrantes: 96, cpf: 70, convenio: 50, transbordo: 38, bloqueios: 8, abandonos: 75 },
+  { dia: '07-05', entrantes: 60, cpf: 50, convenio: 42, transbordo: 32, bloqueios: 6, abandonos: 68 },
+  { dia: '07-09', entrantes: 55, cpf: 46, convenio: 40, transbordo: 30, bloqueios: 5, abandonos: 60 },
+  { dia: '07-13', entrantes: 105, cpf: 78, convenio: 60, transbordo: 40, bloqueios: 12, abandonos: 58 },
+  { dia: '07-17', entrantes: 110, cpf: 95, convenio: 72, transbordo: 44, bloqueios: 14, abandonos: 52 },
+  { dia: '07-21', entrantes: 210, cpf: 155, convenio: 98, transbordo: 50, bloqueios: 25, abandonos: 48 },
+  { dia: '07-25', entrantes: 170, cpf: 145, convenio: 90, transbordo: 40, bloqueios: 22, abandonos: 44 },
+  { dia: '07-28', entrantes: 256, cpf: 175, convenio: 80, transbordo: 32, bloqueios: 35, abandonos: 40 },
 ]
 
 export const comparativoRoteador = [

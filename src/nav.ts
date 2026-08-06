@@ -7,6 +7,7 @@ import {
   Layers,
   BarChart3,
   Users,
+  Settings,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -20,9 +21,10 @@ export type NavItem = {
 export const navItems: NavItem[] = [
   { label: 'Início', path: '/', icon: Home },
   { label: 'Atendimento', path: '/atendimento', icon: MessageSquare },
-  { label: 'Tipos de beneficiários', path: '/configuracoes/convenios', icon: Landmark },
+  { label: 'Convênios', path: '/configuracoes/convenios', icon: Landmark },
   { label: 'Relatoria', path: '/relatoria', icon: BarChart3 },
   { label: 'Organização', path: '/organizacao', icon: Users },
+  { label: 'Configurações', path: '/config', icon: Settings },
 ]
 
 // ícones adicionais usados na Home ficam disponíveis via lucide-react diretamente

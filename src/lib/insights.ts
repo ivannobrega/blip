@@ -4,7 +4,7 @@
 // final, então plugar um LLM depois é trocar só esta função por uma chamada
 // de API (isso exige backend, já que a chave não pode ficar no browser).
 
-import { kpis, maiorPerdaEvidencia, eficienciaConvenio, bloqueiosMotivos } from '../data/relatoria'
+import { kpis, maiorPerdaEvidencia, eficienciaConvenio, bloqueiosMotivos, desfechos, evolucaoDiaria } from '../data/relatoria'
 
 function porcentagem(parte: number, total: number): string {
   return ((parte / total) * 100).toFixed(1).replace('.', ',')
@@ -28,7 +28,38 @@ export function gerarInsightHome(): string {
     `Neste período, ${entrantes.toLocaleString('pt-BR')} pessoas iniciaram a jornada e ${transbordo.toLocaleString('pt-BR')} ` +
     `(${taxaConversao}%) chegaram ao transbordo para um consultor. O maior ponto de perda está em "${maiorQuebra.etapa}", ` +
     `onde ${maiorQuebra.taxa} dos contatos abandonam — vale investigar essa etapa primeiro. Entre os convênios, ` +
-    `${convenioMaisBloqueado.convenio} tem a maior taxa de bloqueio (${taxaBloqueioConvenio}% dos entrantes), puxada ` +
+    `${convenioMaisBloqueado.convenio} tem a maior taxa de inelegibilidade (${taxaBloqueioConvenio}% dos entrantes), puxada ` +
     `principalmente por "${motivoTop.motivo}" (${motivoTop.jornadas.toLocaleString('pt-BR')} jornadas no período).`
+  )
+}
+
+export function gerarInsightDesfechos(): string {
+  const total = desfechos.reduce((soma, d) => soma + d.value, 0)
+  const converteu = desfechos.find((d) => d.name === 'Converteu')!
+  const perdas = total - converteu.value
+  const taxaPerda = porcentagem(perdas, total)
+
+  const maiorPerda = desfechos.filter((d) => d.name !== 'Converteu').reduce((max, d) => (d.value > max.value ? d : max))
+
+  return (
+    `De ${total.toLocaleString('pt-BR')} contatos, ${converteu.value.toLocaleString('pt-BR')} (${converteu.pct}) converteram. ` +
+    `Os outros ${taxaPerda}% se perderam entre abandono e inelegibilidade — a maior causa isolada é "${maiorPerda.name}" ` +
+    `(${maiorPerda.value.toLocaleString('pt-BR')}, ${maiorPerda.pct}).`
+  )
+}
+
+export function gerarInsightEvolucao(): string {
+  const primeiro = evolucaoDiaria[0]
+  const ultimo = evolucaoDiaria[evolucaoDiaria.length - 1]
+  const cresceEntrantes = ((ultimo.entrantes - primeiro.entrantes) / primeiro.entrantes) * 100
+  const cresceTransbordo = ((ultimo.transbordo - primeiro.transbordo) / primeiro.transbordo) * 100
+
+  const sinalEntrantes = cresceEntrantes >= 0 ? '+' : ''
+  const sinalTransbordo = cresceTransbordo >= 0 ? '+' : ''
+
+  return (
+    `Entrantes ${cresceEntrantes >= 0 ? 'cresceram' : 'caíram'} ${sinalEntrantes}${cresceEntrantes.toFixed(1).replace('.', ',')}% ` +
+    `no período, mas Transbordo ${cresceTransbordo >= 0 ? 'cresceu' : 'caiu'} ${sinalTransbordo}${cresceTransbordo.toFixed(1).replace('.', ',')}% — ` +
+    `${cresceTransbordo < cresceEntrantes ? 'o gargalo de atendimento está piorando conforme o volume aumenta.' : 'o atendimento está acompanhando o crescimento do volume.'}`
   )
 }

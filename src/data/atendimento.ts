@@ -8,6 +8,65 @@ export const statsOperacao = [
   { label: 'Atendidos hoje', value: 187, helper: 'Direcionados ao consultor' },
 ]
 
+// Últimas 2h em blocos de 24min (mesma janela de tempo pras quatro tendências
+// abaixo). Mais gente na fila / mais tempo de espera é ruim — por isso essas
+// duas usam invertido no StatCard; as outras duas (volume/atendidos) não.
+export const filaTrendHoras = ['13:00', '13:24', '13:48', '14:12', '14:36', '15:00']
+export const conversasAtivasTrend = [35, 39, 41, 38, 44, 42]
+export const filaTrend = [5, 6, 9, 7, 10, 8]
+export const tempoFilaTrendSegundos = [200, 175, 260, 230, 300, 252] // 252s = 00:04:12
+export const atendidosHojeTrend = [142, 151, 163, 170, 178, 187]
+
+export function formatarSegundos(s: number): string {
+  const m = Math.floor(s / 60)
+  const sec = Math.round(s % 60)
+  return `${m}:${sec.toString().padStart(2, '0')}`
+}
+
+export function paraSegundos(tempo: string): number {
+  const [h, m, s] = tempo.split(':').map(Number)
+  return h * 3600 + m * 60 + s
+}
+
+// SLA de fila: 3 faixas — normal (dentro do SLA), atenção (estourou até 50%
+// além do SLA) e crítico (estourou por mais que isso).
+export const SLA_FILA_SEGUNDOS = paraSegundos('00:05:00')
+export const SLA_ATENCAO_SEGUNDOS = SLA_FILA_SEGUNDOS * 1.5
+
+export type StatusSla = 'normal' | 'atencao' | 'critico'
+
+export function statusSla(segundos: number): StatusSla {
+  if (segundos > SLA_ATENCAO_SEGUNDOS) return 'critico'
+  if (segundos > SLA_FILA_SEGUNDOS) return 'atencao'
+  return 'normal'
+}
+
+// Ordem das etapas da jornada de qualificação — usada só pra calcular o
+// progresso (%) de uma conversa ativa a partir da etapa em que ela está.
+export const ETAPAS_JORNADA = [
+  'Início da jornada',
+  'Informou CPF',
+  'Selecionou convênio',
+  'Triagem — situação militar',
+  'Aguardando consultor',
+]
+
+export function progressoJornada(etapa: string): number {
+  const i = ETAPAS_JORNADA.indexOf(etapa)
+  return i === -1 ? 100 : ((i + 1) / ETAPAS_JORNADA.length) * 100
+}
+
+// Converte "há 12s" / "há 3min" em segundos, pra decidir se a última
+// interação está fresca (verde) ou já demorando demais (laranja + alerta).
+export function paraSegundosRelativo(texto: string): number {
+  const min = texto.match(/(\d+)\s*min/)
+  if (min) return Number(min[1]) * 60
+  const seg = texto.match(/(\d+)\s*s/)
+  return seg ? Number(seg[1]) : 0
+}
+
+export const LIMITE_INTERACAO_LENTA_SEGUNDOS = 90
+
 export const filaTransbordo = [
   { protocolo: 'ATD-10432', convenio: 'Forças Armadas', regional: 'Nordeste', roteador: 'REGIONAL SALVADOR', tempoFila: '00:07:41', status: 'Aguardando' },
   { protocolo: 'ATD-10431', convenio: 'SIAPE', regional: 'Central', roteador: 'CENTRAL 0005', tempoFila: '00:05:58', status: 'Aguardando' },
@@ -27,7 +86,7 @@ export const conversasAtivas = [
 export const historicoRecente = [
   { protocolo: 'ATD-10420', desfecho: 'Convertido', convenio: 'INSS', regional: 'Central', concluidoEm: '14:52' },
   { protocolo: 'ATD-10418', desfecho: 'Abandono pós-convênio', convenio: 'Forças Armadas', regional: 'Nordeste', concluidoEm: '14:47' },
-  { protocolo: 'ATD-10415', desfecho: 'Bloqueado', convenio: 'Forças Armadas', regional: 'Central', concluidoEm: '14:39' },
+  { protocolo: 'ATD-10415', desfecho: 'Inelegível', convenio: 'Forças Armadas', regional: 'Central', concluidoEm: '14:39' },
   { protocolo: 'ATD-10411', desfecho: 'Convertido', convenio: 'SIAPE', regional: 'Central', concluidoEm: '14:31' },
   { protocolo: 'ATD-10407', desfecho: 'Abandono inicial', convenio: '—', regional: 'Sudeste', concluidoEm: '14:20' },
   { protocolo: 'ATD-10403', desfecho: 'Convertido', convenio: 'Prefeitura Salvador', regional: 'Nordeste', concluidoEm: '14:12' },
@@ -56,7 +115,7 @@ const DESFECHO_STEP: Record<string, Mensagem[]> = {
   'Convertido': [
     { autor: 'bot', texto: 'Você é elegível! Vou te transferir para um dos nossos consultores finalizar a simulação.', hora: '14:05' },
   ],
-  'Bloqueado': [
+  'Inelegível': [
     { autor: 'bot', texto: 'Pelas informações fornecidas, não conseguimos dar sequência à sua solicitação no momento.', hora: '14:05' },
   ],
   'Abandono pós-convênio': [

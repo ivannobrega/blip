@@ -1,4 +1,4 @@
-// Regras de bloqueio por pergunta de triagem. Motivo/jornadas/taxa vêm de
+// Regras de inelegibilidade por pergunta de triagem. Motivo/jornadas/taxa vêm de
 // "Bloqueios e sinais a acompanhar" no relatorio-quali.png; a condição
 // legível e o agrupamento por pergunta são interpretação sobre esses códigos.
 

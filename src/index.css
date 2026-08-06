@@ -26,14 +26,42 @@
   --radius-pill: 999px;
 }
 
+/*
+  Paleta escura — mesmos tokens, valores diferentes. Como os componentes usam
+  as classes do Tailwind (bg-surface, text-text etc.) que resolvem pra
+  var(--color-*), essa troca em [data-theme="dark"] atualiza o app inteiro
+  sem precisar tocar em nenhum componente.
+*/
+[data-theme='dark'] {
+  --color-primary: #4a86f5;
+  --color-primary-hover: #629bf7;
+  --color-primary-tint: #16233d;
+  --color-badge: #1f3a5f;
+  --color-badge-text: #8fb8f7;
+  --color-danger: #e5484d;
+
+  --color-surface: #1c1e22;
+  --color-background: #121317;
+  --color-border: #2c2f36;
+  --color-overlay: #000000;
+
+  --color-text: #f2f3f5;
+  --color-text-muted: #9a9ea6;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
   background: var(--color-background);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .shadow-card {
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.05);
+}
+
+[data-theme='dark'] .shadow-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.4);
 }

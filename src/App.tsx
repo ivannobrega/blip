@@ -3,8 +3,7 @@ import { Layout } from './components/Layout'
 import { Home } from './pages/Home'
 import { Relatoria } from './pages/Relatoria'
 import { Atendimento } from './pages/Atendimento'
-import { TiposConsignado } from './pages/TiposConsignado'
-import { TipoConsignadoDetail } from './pages/TipoConsignadoDetail'
+import { ConveniosLayout } from './pages/ConveniosLayout'
 import { Convenios } from './pages/Convenios'
 import { CriteriosElegibilidade } from './pages/CriteriosElegibilidade'
 import { Organizacao } from './pages/Organizacao'
@@ -22,10 +21,9 @@ function App() {
           <Route path="/relatoria" element={<Relatoria />} />
           <Route path="/atendimento" element={<Atendimento />} />
           <Route path="/organizacao" element={<Organizacao />} />
-          <Route path="/configuracoes/convenios" element={<TiposConsignado />} />
-          <Route path="/configuracoes/convenios/:tipo" element={<TipoConsignadoDetail />}>
-            <Route index element={<Navigate to="convenios" replace />} />
-            <Route path="convenios" element={<Convenios />} />
+          <Route path="/configuracoes/convenios" element={<ConveniosLayout />}>
+            <Route index element={<Navigate to="lista" replace />} />
+            <Route path="lista" element={<Convenios />} />
             <Route path="elegibilidade" element={<CriteriosElegibilidade />} />
             <Route path="carteirizacao" element={<Placeholder title="Carteirização" />} />
             <Route path="inclusao-beneficio" element={<Placeholder title="Pedido de inclusão de benefício" />} />

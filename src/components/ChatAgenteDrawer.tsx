@@ -5,8 +5,18 @@ import { mensagemAbertura, responderAgente } from '../lib/agente'
 
 type Mensagem = { autor: 'agente' | 'usuario'; texto: string }
 
-export function ChatAgenteDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [mensagens, setMensagens] = useState<Mensagem[]>([{ autor: 'agente', texto: mensagemAbertura() }])
+export function ChatAgenteDrawer({
+  open,
+  onClose,
+  mensagemInicial,
+}: {
+  open: boolean
+  onClose: () => void
+  mensagemInicial?: string
+}) {
+  const [mensagens, setMensagens] = useState<Mensagem[]>([
+    { autor: 'agente', texto: mensagemInicial ?? mensagemAbertura() },
+  ])
   const [input, setInput] = useState('')
 
   function enviar() {
@@ -43,7 +53,7 @@ export function ChatAgenteDrawer({ open, onClose }: { open: boolean; onClose: ()
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && enviar()}
-          placeholder="Pergunte sobre bloqueios, convênios, regionais..."
+          placeholder="Pergunte sobre inelegibilidade, convênios, regionais..."
           className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-text outline-none focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary-tint"
         />
         <button

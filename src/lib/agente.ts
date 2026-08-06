@@ -13,21 +13,21 @@ function pct(str: string): number {
 export function mensagemAbertura(): string {
   return (
     `Oi! Analisando os dados do período: ${gerarInsightHome()} ` +
-    `Quer que eu detalhe algum ponto? Pergunte sobre bloqueios, convênios, regionais, transbordo ou o funil.`
+    `Quer que eu detalhe algum ponto? Pergunte sobre inelegibilidade, convênios, regionais, transbordo ou o funil.`
   )
 }
 
 export function responderAgente(pergunta: string): string {
   const p = pergunta.toLowerCase()
 
-  if (p.includes('bloqueio')) {
+  if (p.includes('bloqueio') || p.includes('ineleg')) {
     const top = eficienciaConvenio
       .filter((c) => c.entrantes > 0)
       .reduce((max, c) => (c.bloqueios / c.entrantes > max.bloqueios / max.entrantes ? c : max))
     const motivo = bloqueiosMotivos.reduce((max, m) => (m.jornadas > max.jornadas ? m : max))
     const taxa = ((top.bloqueios / top.entrantes) * 100).toFixed(1).replace('.', ',')
     return (
-      `O convênio com maior taxa de bloqueio é ${top.convenio}, com ${taxa}% dos entrantes bloqueados. ` +
+      `O convênio com maior taxa de inelegibilidade é ${top.convenio}, com ${taxa}% dos entrantes inelegíveis. ` +
       `O motivo mais comum no período é "${motivo.motivo}", respondendo por ${motivo.jornadas.toLocaleString('pt-BR')} jornadas (${motivo.pct} dos entrantes totais).`
     )
   }
@@ -38,7 +38,7 @@ export function responderAgente(pergunta: string): string {
       .sort((a, b) => b.entrantes - a.entrantes)
       .slice(0, 3)
     const lista = top3.map((c) => `${c.nome} (${c.entrantes.toLocaleString('pt-BR')} entrantes)`).join(', ')
-    return `Os convênios com mais volume no período são: ${lista}. Forças Armadas concentra o maior volume, mas também a maior taxa de bloqueio — vale acompanhar de perto.`
+    return `Os convênios com mais volume no período são: ${lista}. Forças Armadas concentra o maior volume, mas também a maior taxa de inelegibilidade — vale acompanhar de perto.`
   }
 
   if (p.includes('region') || p.includes('roteador')) {
@@ -60,5 +60,5 @@ export function responderAgente(pergunta: string): string {
     return `A taxa geral de conversão (entrantes → transbordo) é de ${taxa}% no período — ${transbordo.toLocaleString('pt-BR')} de ${entrantes.toLocaleString('pt-BR')} contatos.`
   }
 
-  return 'Ainda não tenho uma resposta pronta pra isso. Posso detalhar: taxa de bloqueio por convênio, volume por convênio, abandono por regional, ou onde está a maior perda do funil — é só perguntar.'
+  return 'Ainda não tenho uma resposta pronta pra isso. Posso detalhar: taxa de inelegibilidade por convênio, volume por convênio, abandono por regional, ou onde está a maior perda do funil — é só perguntar.'
 }

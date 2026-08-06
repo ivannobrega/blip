@@ -3,105 +3,178 @@ import {
   Bar,
   LineChart,
   Line,
-  PieChart,
-  Pie,
   Cell,
   ResponsiveContainer,
   XAxis,
   YAxis,
   Tooltip,
   CartesianGrid,
-  Legend,
+  LabelList,
 } from 'recharts'
 import { SectionCard } from './SectionCard'
 import { StatCard } from './StatCard'
+import { FunilStatCard } from './FunilStatCard'
 import { DataTable } from './DataTable'
+import { ChartInsight } from './ChartInsight'
+import { gerarInsightDesfechos, gerarInsightEvolucao } from '../lib/insights'
 import * as d from '../data/relatoria'
+import { regras as regrasElegibilidade } from '../data/elegibilidade'
 
-// Paleta contida: azul (marca) como cor de dados principal, cinza neutro como
-// apoio, vermelho reservado só para perda/bloqueio. Evita o efeito "planilha".
-const CHART_COLORS = ['#1e6bf1', '#8fb8f7', '#c7d2f8', '#767676', '#8a0000']
 const AXIS_STYLE = { tickLine: false as const, axisLine: false as const, fontSize: 12, stroke: '#a3a3a3' }
+
+// Paleta de marca (3ª linha, mais saturada) — cores distintas por categoria
+// em vez de tons de azul quase iguais. Verde/vermelho mantêm o significado
+// positivo/negativo já usado nos StatCards. Evolução diária reusa as mesmas
+// cores das barras pra manter as linhas claramente distinguíveis.
+const CORES_DESFECHOS = ['#35DE90', '#FCAA73', '#FCE173', '#A85AED', '#F67979']
+
+// Paleta pedida pelo cliente pra Evolução diária: cores categóricas de alto
+// contraste + rotulagem direta no fim de cada linha (em vez de depender só
+// da legenda pra decifrar linhas que se cruzam).
+const CORES_EVOLUCAO = {
+  entrantes: '#1E6BF1', // Azul médio — volume total
+  cpf: '#F97316', // Laranja — primeira ação
+  convenio: '#0D9488', // Verde mar
+  transbordo: '#9370DB', // Roxo médio — métrica de objetivo
+}
+
+// Rótulo direto no fim de cada linha (nome + valor), só no último ponto —
+// evita depender da legenda pra decifrar linhas que se cruzam no meio do gráfico.
+// Tipado como `any` de propósito: o `content` do LabelList do Recharts tem um
+// tipo de Props interno complexo (união com booleans, arrays etc.) que não
+// vale a pena replicar aqui só pra passar no type-check.
+function rotuloFinalDaLinha(nome: string, cor: string) {
+  return (props: any) => {
+    const { x, y, index, value } = props as { x?: number; y?: number; index?: number; value?: number }
+    if (index !== d.evolucaoDiaria.length - 1 || x === undefined || y === undefined) return null
+    return (
+      <text x={x + 8} y={y} dy={4} fill={cor} fontSize={12} fontWeight={600}>
+        {nome} {Number(value).toLocaleString('pt-BR')}
+      </text>
+    )
+  }
+}
+
+// Inelegíveis e Abandonos são métricas onde subir é ruim — a cor do card
+// inverte (queda = azul/bom, alta = vermelho/ruim), a seta continua
+// refletindo a direção real do dado.
+type ChaveEvolucaoNumerica = Exclude<keyof (typeof d.evolucaoDiaria)[number], 'dia'>
+
+const TREND_POR_KPI: Record<string, { key: ChaveEvolucaoNumerica; invertido?: boolean }> = {
+  Entrantes: { key: 'entrantes' },
+  'Informou CPF': { key: 'cpf' },
+  'Selecionou convênio': { key: 'convenio' },
+  'Transbordo ao consultor': { key: 'transbordo' },
+  Inelegíveis: { key: 'bloqueios', invertido: true },
+  Abandonos: { key: 'abandonos', invertido: true },
+}
+
+// Os 4 primeiros KPIs (Entrantes → Transbordo) são os próprios degraus do
+// funil: cada card ganha um preenchimento na base proporcional ao seu valor
+// (relativo ao maior, Entrantes), então a altura do cartão inteiro forma a
+// escada — sem repetir números numa seção separada. Inelegíveis/Abandonos não
+// fazem parte da sequência e continuam como StatCard normal.
+// Paleta oficial "Blip Blue" — teste: claro → escuro (Blip Light → Blip Action → Dark Blip → Night Blip).
+const CORES_FUNIL = ['#C5D9FB', '#1968F0', '#0C4EC0', '#072F73']
+const ALTURA_PREENCHIMENTO_MAX = 160
+const ALTURA_PREENCHIMENTO_MIN = 12
+// Compensa a estrutura levemente diferente do StatCard (o card do funil tem
+// um bloco de preenchimento separado; o StatCard normal embute o gráfico no
+// mesmo container com padding) — sem isso o card fica ~12px mais baixo que o
+// primeiro card do funil, que é a régua de altura pedida pelo cliente.
+const ALTURA_GRAFICO_STATCARD = ALTURA_PREENCHIMENTO_MAX + 12
 
 export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'full' }) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {d.kpis.map((k) => (
-          <StatCard key={k.label} label={k.label} value={k.value} helper={k.helper} />
-        ))}
-      </div>
+      <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        {d.kpis.map((k, i) => {
+          const config = TREND_POR_KPI[k.label]
+          const trend = config ? d.evolucaoDiaria.map((dia) => dia[config.key]) : undefined
 
-      <SectionCard title="Funil geral" description="Conversão da etapa = etapa atual ÷ etapa anterior; conversão total = etapa atual ÷ entrantes.">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {d.funil.map((step) => (
-            <div key={step.etapa} className="rounded-xl bg-primary-tint p-4">
-              <p className="text-xs font-medium text-primary">{step.etapa}</p>
-              <p className="mt-1.5 text-2xl font-semibold text-text">{step.valor.toLocaleString('pt-BR')}</p>
-              <p className="mt-0.5 text-xs text-text-muted">{step.detalhe}</p>
-            </div>
-          ))}
-        </div>
-      </SectionCard>
+          if (i < 4) {
+            const altura = Math.max((d.funil[i].valor / d.funil[0].valor) * ALTURA_PREENCHIMENTO_MAX, ALTURA_PREENCHIMENTO_MIN)
+            return (
+              <FunilStatCard
+                key={k.label}
+                label={k.label}
+                value={k.value}
+                helper={k.helper}
+                trend={trend}
+                alturaPreenchimento={altura}
+                corPreenchimento={CORES_FUNIL[i]}
+                atrasoAnimacao={i * 150}
+              />
+            )
+          }
+
+          return (
+            <StatCard
+              key={k.label}
+              label={k.label}
+              value={k.value}
+              helper={k.helper}
+              trend={trend}
+              invertido={config?.invertido}
+              gradient
+              trendTimes={trend ? d.evolucaoDiaria.map((dia) => dia.dia) : undefined}
+              alturaGrafico={ALTURA_GRAFICO_STATCARD}
+            />
+          )
+        })}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Composição dos desfechos" description="Participação sobre os entrantes filtrados.">
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie data={d.desfechos} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={2}>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={d.desfechos} layout="vertical" margin={{ top: 4, right: 48, bottom: 4, left: 4 }}>
+              <XAxis type="number" hide />
+              <YAxis type="category" dataKey="name" width={140} {...AXIS_STYLE} />
+              <Tooltip formatter={(v, _n, item) => [`${Number(v).toLocaleString('pt-BR')} (${item.payload.pct})`, 'Contatos']} />
+              <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={22}>
                 {d.desfechos.map((entry, i) => (
-                  <Cell key={entry.name} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  <Cell key={entry.name} fill={CORES_DESFECHOS[i % CORES_DESFECHOS.length]} />
                 ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
+                <LabelList
+                  dataKey="value"
+                  position="right"
+                  formatter={(v) => Number(v).toLocaleString('pt-BR')}
+                  fill="var(--color-text)"
+                  fontSize={12}
+                />
+              </Bar>
+            </BarChart>
           </ResponsiveContainer>
-          <div className="mt-2 flex flex-col gap-2">
-            {d.desfechos.map((entry, i) => (
-              <div key={entry.name} className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 text-text-muted">
-                  <span className="h-2 w-2 rounded-full" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
-                  {entry.name}
-                </span>
-                <span className="font-medium text-text">
-                  {entry.value.toLocaleString('pt-BR')} ({entry.pct})
-                </span>
-              </div>
-            ))}
-          </div>
+          <ChartInsight label="Insight" texto={gerarInsightDesfechos()} />
         </SectionCard>
 
         <SectionCard title="Evolução diária" description="Entrantes, CPF, convênio e transbordo por data do Start.">
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={d.evolucaoDiaria}>
+          <ResponsiveContainer width="100%" height={240}>
+            <LineChart data={d.evolucaoDiaria} margin={{ top: 8, right: 96, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="#f0f0f0" />
               <XAxis dataKey="dia" {...AXIS_STYLE} />
               <YAxis width={30} {...AXIS_STYLE} />
               <Tooltip />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Line type="monotone" dataKey="entrantes" name="Entrantes" stroke="#1e6bf1" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="cpf" name="CPF" stroke="#8fb8f7" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="convenio" name="Convênio" stroke="#c7d2f8" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="transbordo" name="Transbordo" stroke="#767676" strokeWidth={2} dot={false} />
+              <Line type="linear" dataKey="entrantes" name="Entrantes" stroke={CORES_EVOLUCAO.entrantes} strokeWidth={4} dot={false}>
+                <LabelList content={rotuloFinalDaLinha('Entrantes', CORES_EVOLUCAO.entrantes)} />
+              </Line>
+              <Line type="linear" dataKey="cpf" name="CPF" stroke={CORES_EVOLUCAO.cpf} strokeWidth={4} dot={false}>
+                <LabelList content={rotuloFinalDaLinha('CPF', CORES_EVOLUCAO.cpf)} />
+              </Line>
+              <Line type="linear" dataKey="convenio" name="Convênio" stroke={CORES_EVOLUCAO.convenio} strokeWidth={4} dot={false}>
+                <LabelList content={rotuloFinalDaLinha('Convênio', CORES_EVOLUCAO.convenio)} />
+              </Line>
+              <Line type="linear" dataKey="transbordo" name="Transbordo" stroke={CORES_EVOLUCAO.transbordo} strokeWidth={4} dot={false}>
+                <LabelList content={rotuloFinalDaLinha('Transbordo', CORES_EVOLUCAO.transbordo)} />
+              </Line>
             </LineChart>
           </ResponsiveContainer>
+          <ChartInsight label="Insight" texto={gerarInsightEvolucao()} />
         </SectionCard>
       </div>
 
       {variant === 'full' && (
         <>
-          <SectionCard title="Desfechos e perdas" description="Destino final de cada jornada filtrada.">
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={d.desfechos} layout="vertical" margin={{ left: 24 }}>
-                <CartesianGrid horizontal={false} stroke="#f0f0f0" />
-                <XAxis type="number" {...AXIS_STYLE} />
-                <YAxis type="category" dataKey="name" width={150} {...AXIS_STYLE} />
-                <Tooltip />
-                <Bar dataKey="value" fill="#1e6bf1" radius={[0, 4, 4, 0]} barSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
-          </SectionCard>
-
           <SectionCard title="Comparativo por roteador" description="Todos os sete roteadores autorizados; taxas sobre seus próprios entrantes filtrados.">
             <DataTable
               columns={[
@@ -112,7 +185,7 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
                 { key: 'cpf', label: 'CPF' },
                 { key: 'convenio', label: 'Convênio' },
                 { key: 'transbordo', label: 'Transbordo' },
-                { key: 'bloqueios', label: 'Bloqueios' },
+                { key: 'bloqueios', label: 'Inelegíveis' },
                 { key: 'abInicial', label: 'Abandono inicial' },
                 { key: 'abPosCpf', label: 'Abandono pós-CPF' },
                 { key: 'abPosConvenio', label: 'Abandono pós-convênio' },
@@ -201,7 +274,7 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
             </SectionCard>
           </div>
 
-          <SectionCard title="Convênios" description="Entrantes, bloqueios e transbordo por convênio.">
+          <SectionCard title="Convênios" description="Entrantes, inelegíveis e transbordo por convênio.">
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={d.convenios} layout="vertical" margin={{ left: 24 }}>
                 <CartesianGrid horizontal={false} stroke="#f0f0f0" />
@@ -246,7 +319,7 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
                 { key: 'cpf', label: 'CPF' },
                 { key: 'convenioN', label: 'Convênio' },
                 { key: 'transbordo', label: 'Transbordo' },
-                { key: 'bloqueios', label: 'Bloqueios' },
+                { key: 'bloqueios', label: 'Inelegíveis' },
                 { key: 'transbordoEntrantes', label: 'Transbordo/entrantes' },
                 { key: 'cpfConvenio', label: 'CPF→convênio' },
                 { key: 'convenioTransbordo', label: 'Convênio→transbordo' },
@@ -263,7 +336,7 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
                 { key: 'cpf', label: 'CPF' },
                 { key: 'convenioPct', label: 'Convênio' },
                 { key: 'transbordo', label: 'Transbordo' },
-                { key: 'bloqueios', label: 'Bloqueios' },
+                { key: 'bloqueios', label: 'Inelegíveis' },
                 { key: 'abandonos', label: 'Abandonos' },
               ]}
               rows={d.funilTriagem}
@@ -282,11 +355,11 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
               </ResponsiveContainer>
             </SectionCard>
 
-            <SectionCard title="Bloqueios e sinais a acompanhar" description="Razões regulatórias inferidas ou categorizadas, sem respostas brutas.">
+            <SectionCard title="Inelegibilidade e sinais a acompanhar" description="Razões regulatórias inferidas ou categorizadas, sem respostas brutas.">
               <ResponsiveContainer width="100%" height={170}>
-                <BarChart data={d.bloqueiosMotivos} layout="vertical" margin={{ left: 24 }}>
+                <BarChart data={regrasElegibilidade} layout="vertical" margin={{ left: 24 }}>
                   <XAxis type="number" {...AXIS_STYLE} />
-                  <YAxis type="category" dataKey="motivo" width={180} {...AXIS_STYLE} fontSize={10} />
+                  <YAxis type="category" dataKey="condicao" width={220} {...AXIS_STYLE} fontSize={9} />
                   <Tooltip />
                   <Bar dataKey="jornadas" fill="#8a0000" radius={[0, 4, 4, 0]} barSize={14} />
                 </BarChart>

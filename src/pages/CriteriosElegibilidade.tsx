@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
 import { Plus, Pencil } from 'lucide-react'
 import { SectionCard } from '../components/SectionCard'
 import { DataTable } from '../components/DataTable'
@@ -8,15 +7,13 @@ import { Drawer } from '../components/Drawer'
 import { TextField } from '../components/TextField'
 import { Select } from '../components/Select'
 import { Switch } from '../components/Switch'
-import { convenios, type TipoConsignadoId } from '../data/convenios'
+import { convenios } from '../data/convenios'
 import { regras as regrasIniciais, perguntasTriagem, type RegraElegibilidade } from '../data/elegibilidade'
 
 const emptyForm = { id: '', pergunta: perguntasTriagem[0], condicao: '', motivo: '', ativa: true }
 
 export function CriteriosElegibilidade() {
-  const { tipo: tipoId } = useParams<{ tipo: TipoConsignadoId }>()
-  const conveniosDoTipo = convenios.filter((c) => c.categoria === tipoId)
-  const conveniosComTriagem = conveniosDoTipo.filter((c) => c.tipo === 'triagem').map((c) => c.nome)
+  const conveniosComTriagem = convenios.filter((c) => c.tipo === 'triagem').map((c) => c.nome)
 
   const [regras, setRegras] = useState<RegraElegibilidade[]>(regrasIniciais)
   const [open, setOpen] = useState(false)
@@ -67,8 +64,8 @@ export function CriteriosElegibilidade() {
       <div className="flex items-center justify-between">
         <p className="text-sm text-text-muted">
           {conveniosComTriagem.length > 0
-            ? `Regras de bloqueio aplicadas na triagem de: ${conveniosComTriagem.join(', ')}.`
-            : 'Nenhum convênio deste tipo passa por triagem no momento — estas regras ficam em espera.'}
+            ? `Regras de inelegibilidade aplicadas na triagem de: ${conveniosComTriagem.join(', ')}.`
+            : 'Nenhum convênio passa por triagem no momento — estas regras ficam em espera.'}
         </p>
         <button
           onClick={openCreate}
@@ -83,7 +80,7 @@ export function CriteriosElegibilidade() {
         <DataTable
           columns={[
             { key: 'pergunta', label: 'Pergunta' },
-            { key: 'condicao', label: 'Condição de bloqueio' },
+            { key: 'condicao', label: 'Condição de inelegibilidade' },
             { key: 'motivoLabel', label: 'Motivo' },
             { key: 'jornadasLabel', label: 'Jornadas (30d)' },
             { key: 'taxa', label: 'Taxa sobre entrantes' },
@@ -98,7 +95,7 @@ export function CriteriosElegibilidade() {
         open={open}
         onClose={() => setOpen(false)}
         title={isEditing ? 'Editar critério' : 'Novo critério'}
-        subtitle={isEditing ? form.pergunta : 'Cadastrar uma nova regra de bloqueio'}
+        subtitle={isEditing ? form.pergunta : 'Cadastrar uma nova regra de inelegibilidade'}
       >
         <div className="flex flex-col gap-5">
           <Select
@@ -115,7 +112,7 @@ export function CriteriosElegibilidade() {
           </Select>
 
           <TextField
-            label="Condição de bloqueio"
+            label="Condição de inelegibilidade"
             placeholder="Ex: Idade ≥ 77 anos"
             value={form.condicao}
             onChange={(e) => setForm((f) => ({ ...f, condicao: e.target.value }))}
