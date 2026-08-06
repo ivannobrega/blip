@@ -19,7 +19,7 @@ import { StatCard } from './StatCard'
 import { FunilStatCard } from './FunilStatCard'
 import { DataTable } from './DataTable'
 import { ChartInsight } from './ChartInsight'
-import { gerarInsightDesfechos, gerarInsightEvolucao } from '../lib/insights'
+import { gerarInsightDesfechos, gerarInsightEvolucao, gerarInsightParticipacao, gerarInsightConversaoEtapa } from '../lib/insights'
 import * as d from '../data/relatoria'
 import { regras as regrasElegibilidade } from '../data/elegibilidade'
 
@@ -191,6 +191,7 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          <ChartInsight label="Insight" texto={gerarInsightParticipacao()} />
         </SectionCard>
 
         <SectionCard title="Composição dos desfechos" description="Participação sobre os entrantes filtrados.">
@@ -262,6 +263,7 @@ export function ReportSections({ variant = 'full' }: { variant?: 'summary' | 'fu
               </span>
             ))}
           </div>
+          <ChartInsight label="Insight" texto={gerarInsightConversaoEtapa()} />
         </SectionCard>
       </div>
 
